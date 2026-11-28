@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="lv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e9ede6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0d1310" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="format-detection" content="telephone=no">
+<title>Šķērslaukumu uzskaite</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icon/favicon-32.png"><link rel="apple-touch-icon" href="icon/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="manifest" href="manifest.webmanifest"><meta name="pwa" content="1"><meta name="apple-mobile-web-app-title" content="Šķērslaukumi"><meta name="mobile-web-app-capable" content="yes">
+<style>
+/* VOICE: a forester's printed tally form — exact, quiet, data first
+   IDEA: taksācijas lapa: ruled sheets, bordered form cells, species colour strips
+   PICTURE: the species × plot tally grid with a live average column
+   COLOUR/TYPE: grey-green ground, white sheets, deep forest-green ink; IBM Plex Sans + Plex Sans Condensed
+   LAYOUT: compact top bar, cirsma form, one sheet per nogabals, summary, saved list */
+:root{color-scheme:light dark;--bg:light-dark(#e9ede6,#0d1310);--sheet:light-dark(#fff,#151d18);--line:light-dark(#c9d2c6,#2d3a32);--line2:light-dark(#dfe5dc,#222d27);--head:light-dark(#f2f5f0,#1b2520);--ink:light-dark(#18231c,#e3ebe5);--mut:light-dark(#566659,#98a99d);--acc:light-dark(#0f5132,#86d3a5);--pri:light-dark(#0f5132,#86d3a5);--onpri:light-dark(#fff,#07130c);--seg:light-dark(#d7ddd3,#1f2a24);--warn:light-dark(#a8361a,#ff9f80);--vid:light-dark(#f7f9f6,#18211c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);-webkit-tap-highlight-color:transparent}
+.cn,h1,h2,.big b,.frm{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif}
+.top{padding:max(14px,calc(env(safe-area-inset-top) + 8px)) max(3vw,10px) 6px}
+.top .in{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}.brand{display:flex;align-items:center;gap:10px}.logo{width:36px;height:36px;border-radius:9px;flex:none}
+.pick{display:flex;gap:8px;align-items:center;flex:1 1 320px;justify-content:flex-end}.pick select{max-width:300px}
+.st{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;width:100%;max-width:1100px;margin:4px auto 0}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--mut)}.st.ok i{background:#3aa65f}.st.err i{background:var(--warn)}
+main{max-width:1100px;margin:8px auto 24px;display:grid;gap:14px;padding-inline:max(3vw,10px)}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:0;overflow:hidden}
+.pad{padding:12px}
+h2{font-size:19px;margin:0;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--head)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+textarea{resize:vertical;min-height:64px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+/* form grid: bordered cells like a printed form */
+.fg{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));border-bottom:1px solid var(--line)}
+.fg>label{display:flex;flex-direction:column;padding:5px 8px 4px;border-right:1px solid var(--line);font-size:11.5px;color:var(--mut);font-weight:500;min-height:58px}
+.fg>label:last-child{border-right:0}
+.fg input,.fg select{border:0;border-radius:4px;padding:2px 0;min-height:32px;background:transparent;font:700 18px "IBM Plex Sans Condensed",sans-serif}
+.fg select{font-size:16px;font-weight:600}
+.fg .wide{grid-column:span 2}
+.cm{display:flex;flex-direction:column;padding:6px 8px;font-size:11.5px;color:var(--mut);font-weight:500}
+.cm textarea{border:0;padding:2px 0;min-height:44px;background:transparent;font-size:15px}
+.btn{font:600 15px/1 "IBM Plex Sans",sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--sheet);color:var(--acc);cursor:pointer}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+.btn.del{color:var(--warn);border-color:transparent;background:transparent}.btn.del[data-arm="1"]{background:var(--warn);color:#fff}
+.btn.add{border:1px dashed var(--line);background:transparent;min-height:52px;font-size:16px;width:100%}
+.btn:disabled{opacity:.5;cursor:default}
+.res{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:10px 12px 8px}
+.ffw{border-bottom:1px solid var(--line);padding:6px 8px 8px}.ffh{font-size:11.5px;color:var(--mut);font-weight:500;margin-bottom:5px}.ffg{display:flex;flex-wrap:wrap;gap:6px}.ffg label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:6px;padding-left:8px;font:700 16px "IBM Plex Sans Condensed",sans-serif}.ffg input{width:70px;border:0;min-height:40px;padding:0 4px;text-align:center;font-size:16px;font-weight:600;background:transparent}.avt td.fa{color:var(--mut);font-weight:500}
+.bigs{display:flex;gap:10px 22px;flex-wrap:wrap}.avt td{text-align:right;padding:10px 8px;font-weight:600}.avt thead th{padding:8px 6px}.avt tfoot td{text-align:right}
+.big b{font-size:40px;line-height:1;font-weight:700}.big b small{font:600 15px "IBM Plex Sans",sans-serif;color:var(--mut);margin-left:4px}
+.big span{display:block;font-size:12.5px;color:var(--mut)}
+.frm{text-align:right;font-size:20px;font-weight:700;color:var(--acc);line-height:1.3}
+.frm small{font:600 12px "IBM Plex Sans",sans-serif;color:var(--mut);margin-right:5px}
+.vis{padding:0 12px 10px;display:grid;gap:6px}
+.bar{display:flex;height:9px;border-radius:4px;overflow:hidden;background:var(--line2)}.bar i{display:block;min-width:2px}.bar i+i{box-shadow:inset 1px 0 0 rgba(0,0,0,.18)}
+.leg{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--mut)}.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
+.seg{display:flex;margin:0 12px 10px;background:var(--seg);border-radius:8px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:600 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--onpri);font-weight:700}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+.tally{border-top:1px solid var(--line)}
+.tally th,.tally td{border-bottom:1px solid var(--line2);border-left:1px solid var(--line2);padding:0;white-space:nowrap}
+.tally thead th{background:var(--head);font-size:12.5px;font-weight:700;color:var(--mut);padding:4px 2px;text-align:center;border-bottom:1px solid var(--line)}
+.tally thead th .x{width:30px;height:30px;font-size:15px}
+.tally .sp{position:sticky;left:0;z-index:1;background:var(--sheet);border-left:5px solid var(--c);text-align:left;padding:0 4px 0 8px;min-width:76px}
+.tally thead .sp,.tally tfoot .sp{background:var(--head);border-left:5px solid var(--head)}
+.tally .sp b{font:700 17px "IBM Plex Sans Condensed",sans-serif;vertical-align:middle}
+.tally .sp select{width:auto;min-height:32px;padding:0 4px;font-size:14px;margin-left:4px;vertical-align:middle;border-radius:4px}
+.tally .sp .x{width:30px;height:30px;font-size:15px;vertical-align:middle}
+.tally td.c{min-width:62px}
+.tally input.v{display:block;width:100%;height:48px;border:0;border-radius:0;background:transparent;text-align:center;font-size:18px;font-weight:600;padding:0 2px}
+.tally input.v:focus{background:light-dark(#eef6f0,#1c2a22)}
+.tally .vd{position:sticky;right:0;background:var(--vid);border-left:1px solid var(--line);text-align:right;padding:0 8px;font-weight:700;font-size:15px;min-width:62px}
+.tally thead .vd{text-align:right;background:var(--head)}
+.tally tfoot td,.tally tfoot th{background:var(--head);font-weight:700;font-size:14px;text-align:center;padding:9px 4px;border-bottom:0}
+.tally tfoot .vd{text-align:right;background:var(--head)}
+.x{border:0;background:transparent;color:var(--mut);font-size:18px;width:40px;height:40px;border-radius:6px;cursor:pointer}.x:hover{color:var(--warn)}.x[data-arm="1"]{background:var(--warn);color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.tools select{width:auto;flex:1 1 140px;color:var(--acc);font-weight:600;font-size:15px}.tools .btn{flex:1 1 140px}.tools .del{flex:0 0 auto;margin-left:auto}
+.ncm{border-top:1px solid var(--line)}
+.mut{color:var(--mut);font-size:14px}.note{font-size:13px;color:var(--mut);margin:0}
+.sum th,.sum td{padding:8px 10px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap}
+.sum th{background:var(--head);font-size:12.5px;color:var(--mut);font-weight:700;border-bottom:1px solid var(--line)}
+.sum td:first-child,.sum th:first-child,.sum td:last-child,.sum th:last-child{text-align:left}
+.sum tr.tot td{font-weight:700;background:var(--head);border-bottom:0}.sum .fm{font:700 17px "IBM Plex Sans Condensed",sans-serif;color:var(--acc)}
+.foot{display:flex;flex-wrap:wrap;gap:8px}.foot .del{margin-left:auto}
+.empty{text-align:center;padding:32px 16px}
+.libw{max-width:1100px;margin:0 auto 40px;padding-inline:max(3vw,10px)}
+.libt td,.libt th{padding:8px 10px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}.libt th{background:var(--head);font-size:12.5px;color:var(--mut);font-weight:700;border-bottom:1px solid var(--line)}.libt td:nth-child(3){white-space:normal}.libt tr.on td{background:var(--vid)}
+.libt input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--pri)}
+.lnk{font:600 16px "IBM Plex Sans",sans-serif;background:none;border:0;padding:6px 0;color:var(--acc);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.btn.save{min-width:170px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.on{opacity:1}
+.mbar{display:none}
+@media(max-width:640px){
+ h1{font-size:20px}.pick{flex:1 1 100%}.pick select{flex:1;max-width:none}
+ main{gap:10px}
+ .fg.ids{--n:3}.fg.ids>label:nth-child(3){border-right:0}.fg.ids .vgc{grid-column:1/-1;border-top:1px solid var(--line);border-right:0}
+ .fg.cf{--n:2}.fg.cf .wide{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line)}
+ .big b{font-size:34px}.avt th:nth-child(3),.avt td:nth-child(3){display:none}.res .frm{text-align:left;width:100%}.avt td{padding:10px 5px}
+ .tools .del{flex:1 1 100%;margin-left:0}
+ .foot .btn{flex:1 1 calc(50% - 4px)}.foot .save{display:none}.foot .del{margin-left:0}
+ .sum .det{display:none}.sum td,.sum th{white-space:normal;padding:8px 6px}.sum td:first-child{white-space:nowrap}.sum .fm{font-size:16px}
+ .libt td:nth-child(3),.libt th:nth-child(3){display:none}
+ .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;gap:8px;padding:10px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+ .mbar[hidden]{display:none!important}
+ .mbar .btn{min-height:52px;font-size:17px}.mbar .save{flex:1}.mbar #mpdf{flex:0 0 96px}
+ body.hasbar{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head><body>
+<header class="top"><div class="in">
+ <div class="brand"><img class="logo" src="icon/icon-192.png" alt="" width="36" height="36"><h1>Šķērslaukumu uzskaite</h1></div>
+ <div class="pick"><select id="csel" aria-label="Izvēlēties cirsmu"></select><button class="btn" id="newc">+ Jauna cirsma</button></div>
+</div><div class="st" id="st"><i></i><span>Saglabāts šajā ierīcē</span></div></header>
+<main id="main"></main>
+<section id="lib" class="libw" hidden></section>
+<div class="mbar" id="mbar" hidden><button class="btn pri save" id="msave">Saglabāt cirsmu</button><button class="btn" id="mpdf" data-dl hidden>PDF</button></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const SP={P:'Priede',E:'Egle',B:'Bērzs',A:'Apse',M:'Melnalksnis',Ba:'Baltalksnis',Oz:'Ozols',Os:'Osis','Kļ':'Kļava',Li:'Liepa',Le:'Lapegle',Ga:'Goba',Vi:'Vīksna'};
+const VG=[['J','Jaunaudze'],['V','Vidēja vecuma'],['B','Briestaudze'],['P','Pieaugusi']];
+const PAL={P:['#f7dbc6','#f3ba8f','#ef995c','#ef995c'],E:['#e7c7ec','#d593db','#c45ecc','#b532be'],B:['#cafcfd','#a0fbfc','#80fafd','#74fafd'],M:['#ddc2f9','#bf9cf8','#a17ef6','#7955f5'],A:['#cbfcc4','#9ffb8c','#81fa5f','#74fa4d'],Ba:['#d3d244','#a6a634','#797923','#4f4e15'],Oz:['#cecece','#9f9f9f','#6e6e6e','#404040'],Os:['#c8dfe5','#aacedc','#8fbdcd','#6da7bb'],Li:['#fffec6','#fefe90','#feff66','#fffe54']};
+const OTH={'Kļ':'#d8402a',Le:'#a0663a',Ga:'#4f5f86',Vi:'#d389b4'};
+const vgi=v=>{const i=VG.findIndex(x=>x[0]===v);return i<0?3:i};
+const col=(s,vg)=>PAL[s]?PAL[s][vgi(vg)]:(OTH[s]||'#888');
+const vgName=v=>VG[vgi(v)][1];
+const STV=['I','II','III'];
+const KEY='skerslaukumi-v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-5);
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+const has=v=>v!=null&&String(v).trim()!==''&&isFinite(parseFloat(String(v).replace(',','.')));
+const fmt=(x,d=1)=>(+x).toLocaleString('lv-LV',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fo=x=>x==null?'—':fmt(x);
+const plw=k=>k%10===1&&k%100!==11?'parauglaukums':'parauglaukumi';
+const elName=e=>e.st&&e.st!=='I'?e.s+' '+e.st:e.s;
+const newPlot=()=>({id:uid(),v:{}});
+const newEl=(s,st)=>({id:uid(),s,st:st||'I'});
+const newNog=p=>({id:uid(),apg:p?.apg||'',kv:p?.kv||'',nog:'',vg:p?.vg||'P',comment:'',els:p?p.els.map(e=>newEl(e.s,e.st)):['P','E','B'].map(s=>newEl(s)),plots:[newPlot()]});
+// convert data from the first version (species columns with G only)
+function norm(c){for(const n of c.nog||[]){if(!n.els){n.els=(n.species||[]).map(s=>newEl(s));for(const p of n.plots){const v={};for(const e of n.els)if(p.v&&p.v[e.s]!=null)v[e.id]={g:p.v[e.s]};p.v=v}delete n.species}if(n.comment==null)n.comment='';for(const p of n.plots)p.v=p.v||{}}return c}
+let S={cirsmas:{},cur:null},fresh=true;
+try{const r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);fresh=false}}catch(e){}
+if(!S||!S.cirsmas)S={cirsmas:{},cur:null};
+Object.values(S.cirsmas).forEach(norm);
+if(fresh){const id=uid(),P=newEl('P'),E=newEl('E'),B=newEl('B'),E2=newEl('E','II'),E3=newEl('E'),B3=newEl('B'),A3=newEl('A');
+ const pl=o=>({id:uid(),v:o});
+ S.cirsmas[id]={id,sample:true,name:'Paraugs — Lejas cirsma',comment:'Parauga dati: labo vai dzēs šo cirsmu.',mode:'g',baf:1,upd:0,nog:[
+  {id:uid(),apg:'12',kv:'145',nog:'7',comment:'Mitra ieplaka DA stūrī.',els:[P,E,B,E2],plots:[
+   pl({[P.id]:{g:'18',d:'28',h:'24'},[E.id]:{g:'6',d:'22',h:'21'},[B.id]:{g:'2',d:'20'},[E2.id]:{g:'2',d:'10',h:'9'}}),
+   pl({[P.id]:{g:'16',d:'30',h:'25'},[E.id]:{g:'8'},[B.id]:{g:'4',d:'22',h:'22'},[E2.id]:{g:'2'}}),
+   pl({[P.id]:{g:'20'},[E.id]:{g:'4',d:'20',h:'20'},[E2.id]:{g:'4',d:'12',h:'10'}})]},
+  {id:uid(),apg:'12',kv:'145',nog:'9',comment:'',els:[E3,B3,A3],plots:[
+   pl({[E3.id]:{g:'22',d:'26',h:'23'},[B3.id]:{g:'4',d:'24',h:'24'},[A3.id]:{g:'2',d:'32',h:'26'}}),
+   pl({[E3.id]:{g:'24',d:'24',h:'22'},[B3.id]:{g:'2'}})]}]};S.cur=id}
+const live=()=>Object.values(S.cirsmas).filter(c=>!c.del);
+const cur=()=>S.cirsmas[S.cur];
+const nogOf=id=>cur().nog.find(n=>n.id===id);
+const fac=c=>c.mode==='n'?(num(c.baf)||1):1;
+function formula(m,t){if(!t)return'—';const a=Object.entries(m).filter(([,v])=>v>0).map(([s,v])=>({s,x:v/t*10}));a.forEach(o=>{o.i=Math.floor(o.x);o.r=o.x-o.i});let left=10-a.reduce((z,o)=>z+o.i,0);[...a].sort((p,q)=>q.r-p.r).forEach(o=>{if(left>0){o.i++;left--}});a.sort((p,q)=>q.x-p.x);return a.filter(o=>o.i>0).map(o=>o.i+o.s).join('')+a.filter(o=>!o.i).map(o=>'+'+o.s).join('')}
+// composition per stāvs: [{st, f}] from list of {s,st,g}
+function forms(list){const by={};for(const x of list){if(!(x.g>0))continue;(by[x.st]=by[x.st]||{})[x.s]=(by[x.st][x.s]||0)+x.g}
+ return STV.filter(st=>by[st]).map(st=>{const m=by[st],t=Object.values(m).reduce((a,b)=>a+b,0);return{st,f:formula(m,t),t}})}
+const formTxt=fs=>!fs.length?'—':fs.length===1&&fs[0].st==='I'?fs[0].f:fs.map(x=>x.st+' st. '+x.f).join(' · ');
+// D and H: mean weighted by G of the plots where they were measured; plain mean if G is missing there
+function wmean(pairs){let sw=0,sx=0,n=0,s=0;for(const[x,w]of pairs){n++;s+=x;if(w>0){sw+=w;sx+=x*w}}return n?(sw?sx/sw:s/n):null}
+const VOL={P:[1.6541e-4,0.56582,0.25924,1.59689],E:[2.3106e-4,0.78193,0.34175,1.18811],B:[0.9090e-4,0.71677,0.16692,1.75701],A:[0.5020e-4,0.92625,0.02221,1.95538],M:[0.7950e-4,0.77095,0.13505,1.80715],Ba:[0.7450e-4,0.81295,0.06935,1.85346],Oz:[1.3818e-4,0.56512,0.14732,1.81336],Os:[0.8530e-4,0.73077,0.06820,1.91124]};
+const vtree=(s,d,l)=>{const[ps,a,b,ph]=VOL[s]||VOL.M;return ps*Math.pow(l,a)*Math.pow(d,b*Math.log10(l)+ph)};
+const hfOf=(s,d,h)=>d>0&&h>0?vtree(s,d,h)/(Math.PI*d*d/40000):null;
+function stats(n,c){const k=n.plots.length,f=fac(c),rows=[];let t=0;
+ for(const e of n.els){let z=0;const dp=[],hp=[];for(const p of n.plots){const v=p.v[e.id]||{},g=num(v.g)*f;z+=g;if(has(v.d))dp.push([num(v.d),g]);if(has(v.h))hp.push([num(v.h),g])}
+  const g=k?z/k:0,d=wmean(dp),hh=wmean(hp);t+=g;const hf=hfOf(e.s,d,hh);rows.push({e,s:e.s,st:e.st,g,d,h:hh,hf,m:g>0&&hf?g*hf:null})}
+ const fs=forms(rows),M=rows.reduce((a,r)=>a+(r.m||0),0),miss=rows.filter(r=>r.g>0&&r.m==null);return{k,rows,t,fs,form:formTxt(fs),M,miss}}
+function cirsmaM(c){let K=0,S=0;for(const n of c.nog){const st=stats(n,c);K+=st.k;S+=st.M*st.k}return K?S/K:0}
+const f0=x=>x==null?'—':fmt(x,0);
+const code=n=>[n.apg,n.kv,n.nog].map(x=>x||'—').join('-');
+function setSt(s){const el=$('#st');el.className='st '+(s==='ok'?'ok':s==='err'?'err':'');el.querySelector('span').textContent={local:'Saglabāts šajā ierīcē',wait:'Saglabā…',ok:'Saglabāts mākonī — pieejams arī citās ierīcēs',err:'Nav savienojuma — dati saglabāti šajā ierīcē'}[s]}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+// ---------- persistence ----------
+let db=null,me=null,dl=null,busy=false,tmr=null;const dirty=new Set();
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function touch(c){c.upd=Date.now();delete c.sample;saveLocal();dirty.add(c.id);if(db){setSt('wait');clearTimeout(tmr);tmr=setTimeout(flush,1200)}}
+async function put(ref,c){try{await ref.set(JSON.parse(JSON.stringify(c)))}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,700+Math.random()*900));await ref.set(JSON.parse(JSON.stringify(c)))}else throw e}}
+async function flush(){if(!db||busy)return;busy=true;try{while(dirty.size){const id=[...dirty][0];dirty.delete(id);const c=S.cirsmas[id];if(!c||c.sample)continue;try{await put(db.collection('data/users/'+me).doc(id),c)}catch(e){dirty.add(id);throw e}}setSt('ok')}catch(e){setSt('err')}finally{busy=false}}
+(async()=>{try{await null;
+ if(!window.claude||!claude.use){dl={save:async({filename,data})=>{const MT={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',json:'application/json'}[filename.split('.').pop()]||'application/octet-stream';
+  try{const fl=new File([data],filename,{type:MT});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[fl]})){await navigator.share({files:[fl],title:filename});return{status:'saved'}}}catch(e){if(e&&e.name==='AbortError')throw{code:'declined'}}
+  const u=URL.createObjectURL(new Blob([data],{type:MT}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};document.querySelectorAll('[data-dl]').forEach(b=>b.hidden=false);render();setSt('local');return}
+ claude.use('downloads').then(d=>{dl=d;document.querySelectorAll('[data-dl]').forEach(b=>b.hidden=!dl);renderLib()}).catch(()=>{});
+ const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u){setSt('local');return}
+ const id=await u.id();if(!id){setSt('local');return}
+ const to=setTimeout(()=>setSt('err'),10000);
+ const snap=await d.collection('data/users/'+id).get();clearTimeout(to);
+ const ru={};let changed=false;
+ if(!snap.empty)for(const c of Object.values(S.cirsmas))if(c.sample){delete S.cirsmas[c.id];changed=true}
+ for(const ds of snap.docs){const r=ds.data();if(!r||typeof r.id!=='string')continue;ru[r.id]=r.upd||0;const l=S.cirsmas[r.id];if(!l||(r.upd||0)>(l.upd||0)){S.cirsmas[r.id]=norm(JSON.parse(JSON.stringify(r)));changed=true}}
+ for(const c of Object.values(S.cirsmas))if(!c.sample&&(!(c.id in ru)||(c.upd||0)>ru[c.id]))dirty.add(c.id);
+ db=d;me=id;saveLocal();
+ if(changed&&!document.activeElement.closest('#main'))render();
+ if(dirty.size){setSt('wait');flush()}else setSt('ok');
+}catch(e){setSt('err')}})();
+// ---------- render ----------
+function render(){
+ const list=live();if(!S.cirsmas[S.cur]||S.cirsmas[S.cur].del)S.cur=list[0]?.id||null;
+ $('#csel').innerHTML=list.length?list.map(c=>`<option value="${esc(c.id)}"${c.id===S.cur?' selected':''}>${esc(c.name||'Bez nosaukuma')}</option>`).join(''):'<option>Nav cirsmu</option>';
+ const c=cur();
+ if(!c){renderLib();bar(false);$('#main').innerHTML='<section class="card empty"><h2 style="border:0;background:none">Vēl nav nevienas cirsmas</h2><p class="mut">Izveido cirsmu un sāc ievadīt parauglaukumus.</p><button class="btn pri" data-a="newc">+ Jauna cirsma</button></section>';return}
+ $('#main').innerHTML=`<section class="card">
+  <div class="fg cf" style="--n:${c.mode==='n'?4:3}"><label class="wide">Cirsma (nosaukums / Nr.)<input data-f="name" value="${esc(c.name)}" autocomplete="off"></label>
+  <label>G ievade<select data-f="mode"><option value="g"${c.mode!=='n'?' selected':''}>G, m²/ha</option><option value="n"${c.mode==='n'?' selected':''}>Skaits × faktors</option></select></label>
+  ${c.mode==='n'?`<label>Faktors<input data-f="baf" inputmode="decimal" value="${esc(c.baf??1)}"></label>`:''}</div>
+  <label class="cm">Komentāri par cirsmu<textarea data-f="comment" rows="2" placeholder="Piebraukšana, robežas, atzīmes, īpatnības…">${esc(c.comment)}</textarea></label>
+  ${c.sample?'<p class="note" style="padding:0 8px 8px">Šī ir parauga cirsma ar izdomātiem skaitļiem.</p>':''}
+ </section>
+ ${c.nog.map(n=>nogHTML(c,n)).join('')}
+ <button class="btn add" data-a="addn">+ Pievienot nogabalu</button>
+ <section class="card"><h2>Cirsmas kopsavilkums</h2><div class="scroll" id="sum"></div></section>
+ <div class="foot"><button class="btn pri save" data-a="save">Saglabāt cirsmu</button><button class="btn" data-a="pdf" data-dl${dl?'':' hidden'}>PDF</button><button class="btn" data-a="xlsx" data-dl${dl?'':' hidden'}>Excel</button><button class="btn" data-a="copy">Kopēt tabulu</button><button class="btn del" data-a="delc">Dzēst cirsmu</button></div>`;
+ c.nog.forEach(n=>upNog(n.id));renderSum();renderLib();bar(true);
+}
+const MEAS=new Map(),MN={g:'G, m²/ha',d:'D, cm',h:'H, m',v:'Vidējie'};
+const meas=n=>MEAS.get(n.id)||'g';
+function nogHTML(c,n){const m=meas(n);
+ const idf=(k,l)=>`<label>${l}<input data-k="${k}" value="${esc(n[k])}" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="000" autocomplete="off"></label>`;
+ const stSel=e=>!(n.els.some(x=>x!==e&&x.s===e.s)||e.st!=='I')?'':`<select data-st="${esc(e.id)}" aria-label="Stāvs sugai ${esc(e.s)}">${STV.map(s=>`<option${s===e.st?' selected':''}>${s}</option>`).join('')}</select>`;
+ const head=`<tr><th class="sp">Suga</th>${n.plots.map((p,i)=>`<th data-p="${esc(p.id)}">PL ${i+1}<button class="x" data-a="delp" data-p="${esc(p.id)}" aria-label="Dzēst parauglaukumu ${i+1}">×</button></th>`).join('')}<th class="vd">Vid.</th></tr>`;
+ const body=n.els.map((e,ri)=>`<tr><th class="sp" scope="row" style="--c:${col(e.s,n.vg)}" title="${esc(SP[e.s]||e.s)}">${(s=>`<b>${esc(s?e.s:elName(e))}</b>${s}`)(stSel(e))}<button class="x" data-a="dele" data-e="${esc(e.id)}" aria-label="Noņemt ${esc(elName(e))}">×</button></th>${n.plots.map((p,ci)=>`<td class="c"><input class="v" data-p="${esc(p.id)}" data-e="${esc(e.id)}" data-m="${m}" data-ri="${ri}" data-ci="${ci}" inputmode="decimal" enterkeyhint="next" value="${esc((p.v[e.id]||{})[m]??'')}" aria-label="PL ${ci+1} ${esc(elName(e))} ${MN[m]}"></td>`).join('')}<td class="vd" data-vid="${esc(e.id)}"></td></tr>`).join('');
+ const foot=m==='g'?`<tfoot><tr><th class="sp">ΣG</th>${n.plots.map(p=>`<td data-sg="${esc(p.id)}"></td>`).join('')}<td class="vd" data-sgt></td></tr></tfoot>`:'';
+ return `<section class="card" data-n="${esc(n.id)}">
+ <div class="fg ids">${idf('apg','Kv. apgabals')}${idf('kv','Kvartāls')}${idf('nog','Nogabals')}<label class="vgc">Vecuma grupa<select data-vg>${VG.map(([k,l])=>`<option value="${k}"${vgi(n.vg)===vgi(k)?' selected':''}>${l}</option>`).join('')}</select></label></div>
+ <div data-res></div>
+ <div class="seg" role="group" aria-label="Ko ievadīt">${['g','d','h','v'].map(k=>`<button data-meas="${k}" aria-pressed="${k===m}">${MN[k]}</button>`).join('')}</div>
+ ${m==="v"?`<div class="scroll" data-avt></div>`:`<div class="scroll"><table class="tally"><thead>${head}</thead><tbody>${body||`<tr><td class="mut" style="padding:12px;border:0" colspan="${n.plots.length+2}">Pievieno sugu, lai sāktu ievadi.</td></tr>`}</tbody>${foot}</table></div>`}
+ <div class="tools"><select data-addsp aria-label="Pievienot sugu"><option value="">+ Suga / stāvs…</option>${Object.keys(SP).map(s=>`<option value="${esc(s)}">${esc(s)} — ${esc(SP[s])}</option>`).join('')}</select>
+ <button class="btn" data-a="addp">+ Parauglaukums</button>
+ <button class="btn del" data-a="deln">Dzēst nogabalu</button></div>
+ <label class="cm ncm">Komentāri par nogabalu<textarea data-nc rows="2" placeholder="Reljefs, mitrums, bojājumi, atzīmes…">${esc(n.comment)}</textarea></label></section>`}
+function upNog(id){const c=cur(),n=nogOf(id),el=document.querySelector(`[data-n="${id}"]`);if(!n||!el)return;const st=stats(n,c),f=fac(c),m=meas(n);
+ const pos=st.rows.filter(r=>r.g>0),multi=st.fs.length>1||(st.fs[0]&&st.fs[0].st!=='I');
+ el.querySelector('[data-res]').innerHTML=`<div class="res"><div class="bigs"><div class="big"><b>${fmt(st.t)}<small>m²/ha</small></b><span>vid. G · ${st.k} ${plw(st.k)}</span></div><div class="big"><b>${st.M?f0(st.M):'—'}<small>m³/ha</small></b><span>krāja${st.miss.length?' · bez '+esc(st.miss.map(r=>elName(r.e)).join(', '))+' (trūkst D vai H)':''}</span></div></div>
+ <div class="frm">${multi?st.fs.map(x=>`<div><small>${esc(x.st)} st.</small>${esc(x.f)}</div>`).join(''):esc(st.form)}</div></div>
+ ${pos.length?`<div class="vis"><div class="bar">${pos.map(r=>`<i style="flex:${r.g};background:${col(r.s,n.vg)};opacity:${r.st==='I'?1:r.st==='II'?.65:.4}"></i>`).join('')}</div>
+ <div class="leg">${pos.map(r=>`<span style="--c:${col(r.s,n.vg)}">${esc(elName(r.e))} ${fmt(r.g)}</span>`).join('')}</div></div>`:''}`;
+ const av=el.querySelector('[data-avt]');if(av){const rs=st.rows.filter(r=>r.g>0||r.d!=null||r.h!=null);av.innerHTML=`<table class="tally avt"><thead><tr><th class="sp">Suga</th><th>G, m²/ha</th><th>Daļa</th><th>D, cm</th><th>H, m</th><th>HF, m</th><th>M, m³/ha</th></tr></thead><tbody>${rs.map(r=>`<tr><th class="sp" scope="row" style="--c:${col(r.s,n.vg)}"><b>${esc(elName(r.e))}</b></th><td>${fmt(r.g)}</td><td>${st.t?fmt(r.g/st.t*100,0)+' %':'—'}</td><td>${fo(r.d)}</td><td>${fo(r.h)}</td><td>${r.hf==null?'—':fmt(r.hf,2)}</td><td>${f0(r.m)}</td></tr>`).join('')||'<tr><td colspan="7" class="mut" style="padding:12px">Nav datu.</td></tr>'}</tbody><tfoot><tr><th class="sp">Kopā</th><td>${fmt(st.t)}</td><td>${st.t?'100 %':''}</td><td></td><td></td><td></td><td>${st.M?f0(st.M):'—'}</td></tr></tfoot></table><p class="note" style="padding:8px 12px">M = G × HF (stumbri ar mizu). Veidaugstums HF = H × F aprēķināts automātiski no vidējā D un H pēc I. Liepas formulas.</p>`}
+ for(const r of st.rows){const td=el.querySelector(`[data-vid="${r.e.id}"]`);if(td)td.textContent=m==='g'?fmt(r.g):fo(m==='d'?r.d:r.h)}
+ for(const p of n.plots){const td=el.querySelector(`[data-sg="${p.id}"]`);if(td)td.textContent=fmt(n.els.reduce((z,e)=>z+num((p.v[e.id]||{}).g)*f,0))}
+ const t=el.querySelector('[data-sgt]');if(t)t.textContent=fmt(st.t)}
+function renderSum(){const c=cur(),box=$('#sum');if(!box)return;const f=fac(c),tot={};let K=0;
+ const rows=c.nog.map(n=>{const st=stats(n,c);K+=st.k;for(const p of n.plots)for(const e of n.els){const k=e.s+'|'+e.st;tot[k]=(tot[k]||0)+num((p.v[e.id]||{}).g)*f}
+  const det=st.rows.filter(r=>r.g>0).map(r=>`${esc(elName(r.e))}: G ${fmt(r.g)}, D ${fo(r.d)}, H ${fo(r.h)}, M ${f0(r.m)}`).join('<br>');
+  return`<tr><td><b>${esc(code(n))}</b></td><td>${st.k}</td><td>${fmt(st.t)}</td><td>${st.M?f0(st.M):'—'}</td><td class="mut det" style="text-align:left;white-space:normal;min-width:220px">${det||'—'}</td><td class="fm">${esc(st.form)}</td></tr>`}).join('');
+ const list=Object.entries(tot).map(([k,v])=>{const[s,st]=k.split('|');return{s,st,g:K?v/K:0}}),t=list.reduce((a,x)=>a+x.g,0);
+ const keys=c.nog.map(code),dup=keys.filter((k,i)=>keys.indexOf(k)!==i&&!k.includes('—'));
+ box.innerHTML=`<table class="sum"><thead><tr><th>Nogabals</th><th>PL</th><th>Vid. G, m²/ha</th><th>M, m³/ha</th><th class="det" style="text-align:left">Pa sugām un stāviem</th><th>Sastāvs pēc G</th></tr></thead><tbody>${rows}<tr class="tot"><td>Kopā</td><td>${K}</td><td>${fmt(t)}</td><td>${(m=>m?f0(m):'—')(cirsmaM(c))}</td><td class="det"></td><td class="fm">${esc(formTxt(forms(list)))}</td></tr></tbody></table>${dup.length?`<p class="note" style="padding:8px;color:var(--acc)">Nogabals ${esc([...new Set(dup)].join(', '))} ievadīts vairākkārt.</p>`:''}`}
+// ---------- actions ----------
+function newCirsma(){const id=uid();S.cirsmas[id]={id,name:'Cirsma '+(live().length+1),comment:'',mode:'g',baf:1,nog:[newNog()],upd:0};S.cur=id;touch(S.cirsmas[id]);render();setTimeout(()=>document.querySelector('[data-f=name]')?.select(),0)}
+function arm(b){if(b.dataset.arm==='1')return true;b.dataset.arm='1';const o=b.textContent;if(b.classList.contains('btn'))b.textContent='Apstiprināt dzēšanu';setTimeout(()=>{b.dataset.arm='';if(b.classList.contains('btn'))b.textContent=o},3000);return false}
+$('#newc').onclick=newCirsma;
+function bar(on){$('#mbar').hidden=!on;document.body.classList.toggle('hasbar',on)}
+$('#msave').onclick=()=>document.querySelector('#main [data-a=save]')?.click();
+$('#mpdf').onclick=e=>{const c=cur();if(c)doPdf([c],e.currentTarget)};
+$('#csel').onchange=e=>{S.cur=e.target.value;saveLocal();render()};
+const M=$('#main');
+M.addEventListener('input',e=>{const t=e.target,c=cur();if(!c)return;
+ if(t.dataset.f&&t.dataset.f!=='mode'){c[t.dataset.f]=t.value;if(t.dataset.f==='name'){const o=$('#csel').selectedOptions[0];if(o)o.textContent=t.value||'Bez nosaukuma'}if(t.dataset.f==='baf'){c.nog.forEach(n=>upNog(n.id));renderSum()}touch(c);return}
+ const sec=t.closest('[data-n]');if(!sec)return;const n=nogOf(sec.dataset.n);
+ if(t.hasAttribute('data-nc')){n.comment=t.value;touch(c);return}
+ if(t.dataset.k){const v=t.value.replace(/\D/g,'').slice(0,3);if(v!==t.value)t.value=v;n[t.dataset.k]=v;renderSum();touch(c);return}
+ if(t.classList.contains('v')){const v=t.value.replace(/[^0-9.,]/g,'');if(v!==t.value)t.value=v;const p=n.plots.find(x=>x.id===t.dataset.p),o=p.v[t.dataset.e]=p.v[t.dataset.e]||{};if(v==='')delete o[t.dataset.m];else o[t.dataset.m]=v;if(!Object.keys(o).length)delete p.v[t.dataset.e];upNog(n.id);renderSum();touch(c)}});
+M.addEventListener('change',e=>{const t=e.target,c=cur();if(!c)return;
+ if(t.dataset.f==='mode'){c.mode=t.value;touch(c);render();return}
+ const sec=t.closest('[data-n]');if(!sec)return;const n=nogOf(sec.dataset.n);
+ if(t.hasAttribute('data-vg')){n.vg=t.value;touch(c);render();return}
+ if(t.dataset.st){const el=n.els.find(x=>x.id===t.dataset.st);if(el){el.st=t.value;upNog(n.id);renderSum();touch(c)}return}
+ if(t.hasAttribute('data-addsp')&&t.value){const s=t.value,used=n.els.filter(x=>x.s===s).map(x=>x.st);n.els.push(newEl(s,STV.find(x=>!used.includes(x))||'I'));touch(c);render()}});
+M.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t.classList.contains('v'))return;e.preventDefault();const sec=t.closest('[data-n]'),ri=+t.dataset.ri,ci=+t.dataset.ci,q=(r,c)=>sec.querySelector(`input.v[data-ri="${r}"][data-ci="${c}"]`);const nx=q(ri+1,ci)||q(0,ci+1);if(nx)nx.focus();else sec.querySelector('[data-a=addp]').click()});
+M.addEventListener('click',e=>{const mb=e.target.closest('[data-meas]');if(mb){const s=mb.closest('[data-n]');MEAS.set(s.dataset.n,mb.dataset.meas);render();return}
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='newc')return newCirsma();const c=cur();if(!c)return;const sec=b.closest('[data-n]'),n=sec&&nogOf(sec.dataset.n);
+ if(a==='addp'){n.plots.push(newPlot());touch(c);render();const s2=document.querySelector(`[data-n="${n.id}"]`),inp=s2&&s2.querySelector(`input.v[data-ri="0"][data-ci="${n.plots.length-1}"]`);if(inp){inp.focus();inp.scrollIntoView&&inp.scrollIntoView({block:'nearest',inline:'nearest'})}return}
+ if(a==='delp'){if(!arm(b))return;n.plots=n.plots.filter(p=>p.id!==b.dataset.p);touch(c);render();return}
+ if(a==='dele'){if(!arm(b))return;n.els=n.els.filter(x=>x.id!==b.dataset.e);n.plots.forEach(p=>delete p.v[b.dataset.e]);touch(c);render();return}
+ if(a==='addn'){const nn=newNog(c.nog[c.nog.length-1]);c.nog.push(nn);touch(c);render();document.querySelector(`[data-n="${nn.id}"] [data-k=nog]`)?.focus();return}
+ if(a==='deln'){if(!arm(b))return;c.nog=c.nog.filter(x=>x.id!==n.id);touch(c);render();return}
+ if(a==='delc'){if(!arm(b))return;c.del=true;c.nog=[];c.comment='';touch(c);S.cur=null;render();toast('Cirsma dzēsta');return}
+ if(a==='save'){c.savedAt=Date.now();touch(c);clearTimeout(tmr);flush();sel.add(c.id);renderLib();toast(db?'Cirsma saglabāta':'Cirsma saglabāta šajā ierīcē');return}
+ if(a==='pdf')return doPdf([c],b);
+ if(a==='xlsx')return doXlsx([c],b);
+ if(a==='copy'){const tx=table(c).map(r=>r.join('\t')).join('\n');navigator.clipboard.writeText(tx).then(()=>toast('Tabula nokopēta — ielīmē Excel')).catch(()=>toast('Kopēšana neizdevās'))}});
+function table(c){const f=fac(c),d=x=>x==null?'':fmt(x,2).replace(/\s/g,''),raw=v=>has(v)?d(num(v)):'',one=s=>(s||'').replace(/\s*\n\s*/g,' ');
+ const R=[['Cirsma','Kv. apgabals','Kvartāls','Nogabals','Parauglaukums','Suga','Stāvs','G, m²/ha','D, cm','H, m']];
+ c.nog.forEach(n=>n.plots.forEach((p,i)=>n.els.forEach(e=>{const v=p.v[e.id]||{};R.push([c.name,n.apg,n.kv,n.nog,i+1,e.s,e.st,d(num(v.g)*f),raw(v.d),raw(v.h)])})));
+ R.push([]);R.push(['Vidējie pa nogabaliem']);R.push(['Cirsma','Kv. apgabals','Kvartāls','Nogabals','Parauglaukumi','Suga','Stāvs','Vid. G, m²/ha','Vid. D, cm','Vid. H, m','Sastāvs']);
+ c.nog.forEach(n=>{const st=stats(n,c);st.rows.forEach(r=>R.push([c.name,n.apg,n.kv,n.nog,st.k,r.s,r.st,d(r.g),d(r.d),d(r.h),st.form]));R.push([c.name,n.apg,n.kv,n.nog,st.k,'Kopā','',d(st.t),'','',st.form])});
+ R.push([]);R.push(['Komentāri par nogabaliem']);c.nog.forEach(n=>{if((n.comment||'').trim())R.push([code(n),one(n.comment)])});
+ R.push([]);R.push(['Komentāri par cirsmu',one(c.comment)]);return R}
+/*PDF-START*/
+function pdfDoc(L,F,jsPDF,today){
+ const doc=new jsPDF({orientation:'p',unit:'mm',format:'a4'});
+ doc.addFileToVFS('f.ttf',F.reg);doc.addFont('f.ttf','F','normal');doc.addFileToVFS('fb.ttf',F.bold);doc.addFont('fb.ttf','F','bold');
+ const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),mx=14,INK=[24,35,28],GR=[15,81,50],MUT=[90,106,95],HEAD=[234,240,231];
+ const d1=x=>x==null?'—':fmt(x),R={halign:'right'};
+ doc.setFont('F','bold');doc.setFontSize(15);doc.setTextColor(...GR);doc.text('Šķērslaukumu uzskaite',mx,16);
+ doc.setFont('F','normal');doc.setFontSize(9);doc.setTextColor(...MUT);doc.text(today,W-mx,16,{align:'right'});
+ doc.setDrawColor(...GR);doc.setLineWidth(.5);doc.line(mx,19,W-mx,19);
+ let y=26;
+ const need=h=>{if(y+h>H-16){doc.addPage();y=18}};
+ for(const c of L){const f=fac(c),tot={};let K=0;const body=[];
+  need(30);doc.setFont('F','bold');doc.setFontSize(12);doc.setTextColor(...INK);doc.text('Cirsma: '+(c.name||'Bez nosaukuma'),mx,y);
+  doc.setFont('F','normal');doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.text(c.mode==='n'?'G = koku skaits × '+fmt(num(c.baf)||1,1):'G, m²/ha',W-mx,y,{align:'right'});y+=3;
+  for(const n of c.nog){const st=stats(n,c);K+=st.k;
+   for(const p of n.plots)for(const e of n.els){const k=e.s+'|'+e.st;tot[k]=(tot[k]||0)+num((p.v[e.id]||{}).g)*f}
+   const gs={fillColor:HEAD,fontStyle:'bold'};
+   body.push([{content:code(n),styles:gs},{content:'',styles:gs},{content:fmt(st.t),styles:{...gs,...R}},{content:st.t?'100 %':'',styles:{...gs,...R,fontStyle:'normal',textColor:MUT}},{content:`${st.k} PL`,colSpan:3,styles:{...gs,fontStyle:'normal',textColor:MUT,fontSize:8}},{content:st.M?f0(st.M):'—',styles:{...gs,...R}},{content:st.form,styles:{...gs,textColor:GR}}]);
+   for(const r of st.rows.filter(r=>r.g>0||r.d!=null||r.h!=null))body.push(['   '+r.s+(SP[r.s]?' — '+SP[r.s].toLowerCase():''),r.st==='I'?'':r.st,{content:fmt(r.g),styles:R},{content:st.t?fmt(r.g/st.t*100,0)+' %':'—',styles:R},{content:d1(r.d),styles:R},{content:d1(r.h),styles:R},{content:r.hf==null?'—':fmt(r.hf,2),styles:R},{content:f0(r.m),styles:R},''])}
+  const ls=Object.entries(tot).map(([k,v])=>{const[s,st]=k.split('|');return{s,st,g:K?v/K:0}}),T=ls.reduce((a,x)=>a+x.g,0);
+  doc.autoTable({startY:y,theme:'grid',margin:{left:mx,right:mx,top:16,bottom:16},
+   head:[['Nogabals / suga','Stāvs',{content:'G, m²/ha',styles:R},{content:'Daļa',styles:R},{content:'D, cm',styles:R},{content:'H, m',styles:R},{content:'HF, m',styles:R},{content:'M, m³/ha',styles:R},'Sastāvs']],
+   body,foot:[[{content:'Cirsmā kopā'},'',{content:fmt(T),styles:R},'',{content:K+' PL',colSpan:3},{content:(m=>m?f0(m):'—')(cirsmaM(c)),styles:R},{content:formTxt(forms(ls)),styles:{textColor:GR}}]],showFoot:'lastPage',
+   styles:{font:'F',fontSize:9,cellPadding:{top:1.3,bottom:1.3,left:1.8,right:1.8},lineColor:[208,217,205],lineWidth:.2,textColor:INK},
+   headStyles:{fillColor:GR,textColor:[255,255,255],fontStyle:'bold',fontSize:8.5},footStyles:{fillColor:[214,226,211],textColor:INK,fontStyle:'bold'},
+   columnStyles:{0:{cellWidth:34},1:{cellWidth:13},2:{cellWidth:17},3:{cellWidth:13},4:{cellWidth:14},5:{cellWidth:14},6:{cellWidth:14},7:{cellWidth:17}}});
+  doc.setFont('F','normal');doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.text('M = G × HF, stumbri ar mizu. Veidaugstums HF = H × F aprēķināts no vidējā D un H pēc I. Liepas formulas.',mx,doc.lastAutoTable.finalY+3.5);
+  y=doc.lastAutoTable.finalY+9;
+  const notes=[];if((c.comment||'').trim())notes.push(['Cirsma',c.comment.trim()]);for(const n of c.nog)if((n.comment||'').trim())notes.push([code(n),n.comment.trim()]);
+  if(notes.length){need(10);doc.setFont('F','bold');doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.text('Piezīmes',mx,y);y+=4;doc.setFont('F','normal');doc.setTextColor(...INK);
+   for(const[k,t]of notes){const ls2=doc.splitTextToSize(k+': '+t.replace(/\s*\n\s*/g,' '),W-2*mx);for(const l of ls2){need(4.5);doc.text(l,mx,y);y+=3.9}}y+=2}
+  y+=6}
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFont('F','normal');doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.text(today,mx,H-8);doc.text('Lapa '+i+' no '+np,W-mx,H-8,{align:'right'})}
+ return doc}
+/*PDF-END*/
+let libP=null;
+const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error(u));document.head.appendChild(s)});
+async function b64(u){const r=await fetch(u);if(!r.ok)throw new Error(u);const b=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
+function libs(){if(!libP)libP=(async()=>{if(window.__PDFFONTS&&window.jspdf)return window.__PDFFONTS;await loadJs('lib/jspdf.umd.min.js');await loadJs('lib/jspdf.plugin.autotable.min.js');const [reg,bold]=await Promise.all([b64('fonts/pdf.ttf'),b64('fonts/pdf-Bold.ttf')]);return{reg,bold}})().catch(e=>{libP=null;throw e});return libP}
+const fname=(L,ext)=>(L.length===1?'cirsma-'+(L[0].name||'dati'):'cirsmas-'+L.length+'-'+new Date().toISOString().slice(0,10)).replace(/[^\p{L}\p{N}_-]+/gu,'_')+'.'+ext;
+async function busyBtn(b,label,fn){const o=b.textContent;b.disabled=true;b.textContent=label;try{await fn()}catch(e){toast(e&&e.code==='declined'?'Lejupielāde atcelta':'Neizdevās izveidot failu')}finally{b.disabled=false;b.textContent=o}}
+function doPdf(L,b){if(!dl||!L.length)return;return busyBtn(b,'Gatavo PDF…',async()=>{const F=await libs();const doc=pdfDoc(L,F,window.jspdf.jsPDF,new Date().toLocaleDateString('lv-LV'));await dl.save({filename:fname(L,'pdf'),data:doc.output('arraybuffer')});toast('PDF gatavs')})}
+let xlP=null;function xlLib(){if(window.XLSX)return Promise.resolve();if(!xlP)xlP=loadJs('lib/xlsx.mini.min.js').catch(e=>{xlP=null;throw e});return xlP}
+const r2=x=>x==null||!isFinite(x)?null:Math.round(x*100)/100;
+function xlsxBook(L){const X=window.XLSX,wb=X.utils.book_new(),one=s=>(s||'').trim();
+ const A=[['Cirsma','Kv. apgabals','Kvartāls','Nogabals','Vecuma grupa','Parauglaukumi','Vid. G, m²/ha','Krāja M, m³/ha','Sastāvs pēc G']],
+  B=[['Cirsma','Kv. apgabals','Kvartāls','Nogabals','Suga','Stāvs','Vid. G, m²/ha','Vid. D, cm','Vid. H, m','Veidaugstums HF, m','Krāja M, m³/ha','Daļa no G, %']],
+  C=[['Cirsma','Kv. apgabals','Kvartāls','Nogabals','Parauglaukums','Suga','Stāvs','G, m²/ha','D, cm','H, m']],
+  K=[['Cirsma','Nogabals','Komentārs']];
+ for(const c of L){const f=fac(c),tot={};let KK=0;
+  if(one(c.comment))K.push([c.name,'(cirsma)',one(c.comment)]);
+  for(const n of c.nog){const st=stats(n,c);KK+=st.k;
+   A.push([c.name,n.apg,n.kv,n.nog,vgName(n.vg),st.k,r2(st.t),st.M?Math.round(st.M):null,st.form]);
+   st.rows.forEach(r=>B.push([c.name,n.apg,n.kv,n.nog,r.s,r.st,r2(r.g),r2(r.d),r2(r.h),r2(r.hf),r.m==null?null:Math.round(r.m),st.t?r2(r.g/st.t*100):null]));
+   n.plots.forEach((p,i)=>n.els.forEach(e=>{const v=p.v[e.id]||{},k=e.s+'|'+e.st;tot[k]=(tot[k]||0)+num(v.g)*f;C.push([c.name,n.apg,n.kv,n.nog,i+1,e.s,e.st,r2(num(v.g)*f),has(v.d)?r2(num(v.d)):null,has(v.h)?r2(num(v.h)):null])}));
+   if(one(n.comment))K.push([c.name,code(n),one(n.comment)])}
+  const ls=Object.entries(tot).map(([k,v])=>{const[s,st]=k.split('|');return{s,st,g:KK?v/KK:0}});
+  A.push([c.name+' — kopā','','','','',KK,r2(ls.reduce((a,x)=>a+x.g,0)),(m=>m?Math.round(m):null)(cirsmaM(c)),formTxt(forms(ls))]);A.push([])}
+ const add=(rows,name,w)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,ws,name)};
+ add(A,'Kopsavilkums',[28,12,10,10,15,13,14,15,30]);add(B,'Vidējie',[28,12,10,10,7,7,14,11,10,18,15,12]);add(C,'Parauglaukumi',[28,12,10,10,13,7,7,10,8,8]);add(K,'Komentāri',[28,14,80]);
+ return X.write(wb,{bookType:'xlsx',type:'array'})}
+function doXlsx(L,b){if(!dl||!L.length)return;return busyBtn(b,'Gatavo Excel…',async()=>{await xlLib();await dl.save({filename:fname(L,'xlsx'),data:xlsxBook(L)});toast('Excel fails gatavs')})}
+// ---------- saved cirsmas list ----------
+const sel=new Set();
+const when=t=>{if(!t)return'nav saglabāta';const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?'šodien '+d.toLocaleTimeString('lv-LV',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('lv-LV')+' '+d.toLocaleTimeString('lv-LV',{hour:'2-digit',minute:'2-digit'})};
+function renderLib(){const box=$('#lib');const L=live();for(const id of [...sel])if(!S.cirsmas[id]||S.cirsmas[id].del)sel.delete(id);
+ if(!L.length){box.innerHTML='';box.hidden=true;return}box.hidden=false;
+ box.innerHTML=`<div class="card"><h2>Saglabātās cirsmas</h2><p class="note" style="padding:10px 12px 0">Atzīmē vienu vai vairākas cirsmas un izveido kopēju PDF izdruku vai Excel failu.</p>
+ <div class="scroll" style="margin-top:10px;border-top:1px solid var(--line)"><table class="libt"><thead><tr><th><input type="checkbox" id="selall" aria-label="Atzīmēt visas"${sel.size===L.length?' checked':''}></th><th>Cirsma</th><th>Nogabali</th><th>PL</th><th>Saglabāta</th></tr></thead>
+ <tbody>${L.map(c=>`<tr${c.id===S.cur?' class="on"':''}><td><input type="checkbox" data-sel="${esc(c.id)}" aria-label="Atzīmēt ${esc(c.name)}"${sel.has(c.id)?' checked':''}></td><td><button class="lnk" data-open="${esc(c.id)}">${esc(c.name||'Bez nosaukuma')}</button>${c.id===S.cur?' <span class="mut">· atvērta</span>':''}</td><td>${c.nog.map(code).map(esc).join(', ')||'—'}</td><td>${c.nog.reduce((a,n)=>a+n.plots.length,0)}</td><td class="mut">${esc(when(c.savedAt))}</td></tr>`).join('')}</tbody></table></div>
+ <div class="tools"><button class="btn pri" data-x="pdf"${dl?'':' hidden'}${sel.size?'':' disabled'}>PDF izdruka (${sel.size})</button><button class="btn" data-x="xlsx"${dl?'':' hidden'}${sel.size?'':' disabled'}>Excel fails (${sel.size})</button>${dl?'':'<span class="note">Faila lejupielāde šajā skatā nav pieejama.</span>'}</div>
+ <div class="tools"><button class="btn" data-x="bak"${dl?'':' hidden'}>Rezerves kopija (visas cirsmas)</button><button class="btn" data-x="imp">Ielādēt rezerves kopiju</button><input type="file" id="impf" accept=".json,application/json" hidden></div><p class="note" style="padding:0 12px 12px">Rezerves kopija ir JSON fails ar visiem datiem. Ar to cirsmas var pārnest uz citu ierīci vai iPhone lietotni.</p></div>`}
+const LB=$('#lib');
+LB.addEventListener('change',e=>{const t=e.target;if(t.id==='selall'){live().forEach(c=>t.checked?sel.add(c.id):sel.delete(c.id))}else if(t.dataset.sel){t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel)}else return;renderLib()});
+LB.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){S.cur=o.dataset.open;saveLocal();render();window.scrollTo({top:0,behavior:'smooth'});return}
+ const b=e.target.closest('[data-x]');if(!b)return;
+ if(b.dataset.x==='bak')return busyBtn(b,'Gatavo…',async()=>{const L=live().filter(c=>!c.sample);if(!L.length){toast('Nav saglabātu cirsmu');return}await dl.save({filename:'skerslaukumi-rezerve-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify({app:'skerslaukumi',v:1,at:new Date().toISOString(),cirsmas:L})});toast('Rezerves kopija gatava')});
+ if(b.dataset.x==='imp'){$('#impf').click();return}
+ const L=live().filter(c=>sel.has(c.id));if(b.dataset.x==='pdf')doPdf(L,b);else doXlsx(L,b)});
+LB.addEventListener('change',e=>{const t=e.target;if(t.id!=='impf'||!t.files||!t.files[0])return;const fr=new FileReader();fr.onload=()=>{try{importData(JSON.parse(fr.result))}catch(err){toast('Fails nav nolasāms')}t.value=''};fr.readAsText(t.files[0])});
+const str=v=>typeof v==='string'?v.slice(0,4000):'';
+function cleanC(c){if(!c||typeof c!=='object'||typeof c.id!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(c.id)||!Array.isArray(c.nog))return null;
+ const ok=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(x);
+ const out={id:c.id,name:str(c.name),comment:str(c.comment),mode:c.mode==='n'?'n':'g',baf:str(String(c.baf??1)),upd:+c.upd||Date.now(),savedAt:+c.savedAt||undefined,nog:[]};
+ for(const n of c.nog){if(!n||!ok(n.id))continue;const nn={id:n.id,apg:str(n.apg).replace(/\D/g,'').slice(0,3),kv:str(n.kv).replace(/\D/g,'').slice(0,3),nog:str(n.nog).replace(/\D/g,'').slice(0,3),vg:['J','V','B','P'].includes(n.vg)?n.vg:'P',comment:str(n.comment),els:[],plots:[]};
+  if(Array.isArray(n.els))for(const e of n.els)if(e&&ok(e.id)&&typeof e.s==='string'&&e.s.length<=4)nn.els.push({id:e.id,s:e.s,st:STV.includes(e.st)?e.st:'I'});
+  if(Array.isArray(n.species)&&!n.els)nn.species=n.species.filter(s=>typeof s==='string'&&s.length<=4);
+  if(Array.isArray(n.plots))for(const pl of n.plots){if(!pl||!ok(pl.id))continue;const v={};if(pl.v&&typeof pl.v==='object')for(const[k,x]of Object.entries(pl.v)){if(!ok(k)&&!(typeof k==='string'&&k.length<=4))continue;if(x&&typeof x==='object'){const o={};for(const m of['g','d','h'])if(x[m]!=null&&has(x[m]))o[m]=str(String(x[m])).slice(0,8);v[k]=o}else if(has(x))v[k]=str(String(x)).slice(0,8)}nn.plots.push({id:pl.id,v})}
+  out.nog.push(nn)}
+ return norm(out)}
+function importData(d){const arr=Array.isArray(d)?d:(d&&Array.isArray(d.cirsmas)?d.cirsmas:null);if(!arr){toast('Šis nav rezerves kopijas fails');return}
+ let n=0;for(const c0 of arr){const c=cleanC(c0);if(!c)continue;const l=S.cirsmas[c.id];if(!l||l.del||(c.upd||0)>=(l.upd||0)){S.cirsmas[c.id]=c;dirty.add(c.id);n++}}
+ for(const c of Object.values(S.cirsmas))if(c.sample&&n)delete S.cirsmas[c.id];
+ saveLocal();if(db){setSt('wait');flush()}if(n&&!cur())S.cur=arr[0]&&arr[0].id;render();toast(n?'Ielādētas '+n+' cirsmas':'Nav jaunu datu')}
+if(document.querySelector('meta[name=pwa]')&&!window.claude){try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}}
+render();
+}
+</script></body></html>
