@@ -17,9 +17,7 @@ Darbojas iPhone kā lietotne no sākuma ekrāna, arī bez interneta. Dati glabā
 
 ## Publicēšana ar GitHub Pages
 
-1. Augšupielādē visus šīs mapes failus repozitorija saknē (`index.html` jābūt saknē).
-2. **Settings → Pages → Build and deployment**: Source **Deploy from a branch**, zars **main**, mape **/(root)**, **Save**.
-3. Pēc 1–2 minūtēm lapa būs pieejama adresē `https://<lietotājvārds>.github.io/<repozitorijs>/`.
+
 
 ## Uzstādīšana iPhone
 
